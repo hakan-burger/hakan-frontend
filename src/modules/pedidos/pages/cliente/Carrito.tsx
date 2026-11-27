@@ -4,12 +4,21 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ShoppingCart, Trash2 } from 'lucide-react'
 import { usePedido } from '../../../../shared/context/PedidoContext'
-import { Boton, Etiqueta, FotoProducto, Tarjeta, claseBoton } from '../../../../shared/components/ui'
+import { Alerta, Boton, Etiqueta, FotoProducto, Tarjeta, claseBoton } from '../../../../shared/components/ui'
 import { ResumenPedido } from '../../../../shared/components/pedido'
 import { calcularTotales, precioLinea, soles } from '../../../../shared/utils/calculos'
+import { MAXIMO_POR_PEDIDO, excesoCarrito, limiteLinea } from '../../../../shared/utils/limites'
 import { SelectorCantidad } from '../../components/comunes'
 import ProductoNoDisponible, { AvisoNoDisponible } from '../../components/cliente/ProductoNoDisponible'
 import { detalleItem, revisarCarrito, type ResultadoDisponibilidad } from '../../services/disponibilidadService'
+import type { ItemCarrito } from '../../../../shared/types'
+
+// Texto debajo de una línea cuando su botón + ya no suma más (llegó a un tope)
+function AvisoMaximoLinea({ item }: { item: ItemCarrito }) {
+  const { items } = usePedido()
+  const { maximo, motivo } = limiteLinea(items, item.producto.id, item.producto.nombre, item.idLinea)
+  return item.cantidad >= maximo ? <span className="text-[13px] text-gris-500">{motivo}.</span> : null
+}
 
 export default function Carrito() {
   const { items, cantidadItems, cambiarCantidad, quitarItem, reemplazarProducto } = usePedido()
@@ -39,10 +48,20 @@ export default function Carrito() {
   const estaAgotado = (id: number) => agotados.includes(id)
   const hayAgotados = items.some((i) => estaAgotado(i.producto.id))
   const totalesOk = calcularTotales(items.filter((i) => !estaAgotado(i.producto.id)))
+  const exceso = excesoCarrito(items)
 
   return (
     <div className="contenedor flex flex-col gap-6">
       <h1 className="titulo-1">Mi carrito ({cantidadItems} {cantidadItems === 1 ? 'producto' : 'productos'})</h1>
+      {exceso ? (
+        <Alerta tipo="error" titulo="Tu carrito pasa el máximo permitido">{exceso}</Alerta>
+      ) : (
+        cantidadItems >= MAXIMO_POR_PEDIDO && (
+          <Alerta tipo="info" titulo={`Llegaste al máximo de ${MAXIMO_POR_PEDIDO} productos por pedido`}>
+            Para agregar otro producto, quita alguno de tu carrito.
+          </Alerta>
+        )
+      )}
       {hayAgotados && <AvisoNoDisponible nombres={items.filter((i) => estaAgotado(i.producto.id)).map((i) => i.producto.nombre)} />}
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
@@ -68,9 +87,14 @@ export default function Carrito() {
                     <span className="text-[13px] text-gris-500">{detalleItem(item)}</span>
                     {item.indicaciones && <span className="text-[13px] text-gris-500">"{item.indicaciones}"</span>}
                     <Etiqueta variante="disponible">✓ Disponible</Etiqueta>
+                    <AvisoMaximoLinea item={item} />
                   </div>
                   <div className="flex w-full items-center justify-between gap-5 sm:w-auto">
-                    <SelectorCantidad cantidad={item.cantidad} onCambiar={(c) => cambiarCantidad(item.idLinea, c)} />
+                    <SelectorCantidad
+                      cantidad={item.cantidad}
+                      maximo={limiteLinea(items, item.producto.id, item.producto.nombre, item.idLinea).maximo}
+                      onCambiar={(c) => cambiarCantidad(item.idLinea, c)}
+                    />
                     <strong className="ml-auto w-20 whitespace-nowrap text-right">{soles(precioLinea(item))}</strong>
                     <button type="button" aria-label="Quitar" className="cursor-pointer text-gris-500 hover:text-error" onClick={() => quitarItem(item.idLinea)}>
                       <Trash2 size={20} />
@@ -109,7 +133,7 @@ export default function Carrito() {
           </Tarjeta>
         ) : (
           <ResumenPedido titulo="Resumen">
-            <Boton ancho disabled={!revision} onClick={() => navigate('/checkout/entrega')}>
+            <Boton ancho disabled={!revision || !!exceso} onClick={() => navigate('/checkout/entrega')}>
               Continuar con la compra
             </Boton>
             <p className="text-[13px] text-gris-500">La disponibilidad se vuelve a verificar antes de confirmar tu pedido.</p>

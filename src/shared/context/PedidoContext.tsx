@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Comprobante, Entrega, ItemCarrito, Pago, Pedido, Producto, Totales } from '../types'
 import { calcularTotales } from '../utils/calculos'
 import { registrarPedido } from '../services/pedidoService'
+import { limiteLinea } from '../utils/limites'
 
 interface PedidoEnCurso {
   items: ItemCarrito[]
@@ -64,21 +65,32 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       cantidadItems: estado.items.reduce((s, i) => s + i.cantidad, 0),
 
       agregarProducto: (producto, op = {}) =>
-        setItems((items) => [
-          ...items,
-          {
-            idLinea: crypto.randomUUID(),
-            producto,
-            cantidad: op.cantidad ?? 1,
-            tamano: op.tamano ?? producto.tamanos[0],
-            sinIngredientes: op.sinIngredientes ?? [],
-            adicionales: op.adicionales ?? [],
-            indicaciones: op.indicaciones,
-          },
-        ]),
+        setItems((items) => {
+          // nunca se pasa de los topes de cantidad (shared/utils/limites)
+          const cantidad = Math.min(op.cantidad ?? 1, limiteLinea(items, producto.id, producto.nombre).maximo)
+          if (cantidad <= 0) return items
+          return [
+            ...items,
+            {
+              idLinea: crypto.randomUUID(),
+              producto,
+              cantidad,
+              tamano: op.tamano ?? producto.tamanos[0],
+              sinIngredientes: op.sinIngredientes ?? [],
+              adicionales: op.adicionales ?? [],
+              indicaciones: op.indicaciones,
+            },
+          ]
+        }),
       cambiarCantidad: (idLinea, cantidad) =>
         setItems((items) =>
-          cantidad <= 0 ? items.filter((i) => i.idLinea !== idLinea) : items.map((i) => (i.idLinea === idLinea ? { ...i, cantidad } : i)),
+          cantidad <= 0
+            ? items.filter((i) => i.idLinea !== idLinea)
+            : items.map((i) =>
+                i.idLinea === idLinea
+                  ? { ...i, cantidad: Math.min(cantidad, limiteLinea(items, i.producto.id, i.producto.nombre, idLinea).maximo) }
+                  : i,
+              ),
         ),
       quitarItem: (idLinea) => setItems((items) => items.filter((i) => i.idLinea !== idLinea)),
       reemplazarProducto: (idLinea, nuevo) =>

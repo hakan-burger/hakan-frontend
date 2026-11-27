@@ -69,14 +69,15 @@ export const OpcionTarjeta = ({
   )
 }
 
-export const SelectorCantidad = ({ cantidad, onCambiar, conBorde }: { cantidad: number; onCambiar: (n: number) => void; conBorde?: boolean }) => {
+// `maximo`: el botón + se desactiva al llegar (topes de cantidad del pedido)
+export const SelectorCantidad = ({ cantidad, onCambiar, conBorde, maximo }: { cantidad: number; onCambiar: (n: number) => void; conBorde?: boolean; maximo?: number }) => {
   return (
     <div className={`flex items-center gap-3.5 ${conBorde ? 'rounded-[10px] border border-gris-300 bg-blanco px-3.5 py-2.5' : ''}`}>
       <button type="button" aria-label="Quitar uno" className="cursor-pointer disabled:opacity-30" disabled={conBorde && cantidad <= 1} onClick={() => onCambiar(cantidad - 1)}>
         <Minus size={20} />
       </button>
       <strong className="w-4 text-center">{cantidad}</strong>
-      <button type="button" aria-label="Agregar uno" className="cursor-pointer" onClick={() => onCambiar(cantidad + 1)}>
+      <button type="button" aria-label="Agregar uno" className="cursor-pointer disabled:cursor-not-allowed disabled:opacity-30" disabled={maximo !== undefined && cantidad >= maximo} onClick={() => onCambiar(cantidad + 1)}>
         <Plus size={20} />
       </button>
     </div>

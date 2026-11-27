@@ -6,6 +6,7 @@ import { usePedido } from '../../../../shared/context/PedidoContext'
 import { CheckoutLayout } from '../../../../shared/components/pedido'
 import { Alerta, Tarjeta } from '../../../../shared/components/ui'
 import { calcularVuelto, soles } from '../../../../shared/utils/calculos'
+import { MAXIMO_POR_PEDIDO, MAXIMO_POR_PRODUCTO } from '../../../../shared/utils/limites'
 import { FilaCasilla } from '../../components/comunes'
 import BotonesPaso from '../../components/checkout/BotonesPaso'
 import VerificacionDisponibilidad from '../../components/checkout/VerificacionDisponibilidad'
@@ -18,6 +19,23 @@ const Seccion = ({ titulo, editar, children }: { titulo: string; editar: string;
       <Link to={editar} className="text-[13px] font-semibold text-rojo-hakan">Editar</Link>
     </div>
     <div className="text-[13px] text-gris-700">{children}</div>
+  </Tarjeta>
+)
+
+// Términos que el cliente acepta antes de confirmar. Solo reglas reales del sistema.
+const Terminos = () => (
+  <Tarjeta className="flex flex-col gap-2 !p-5">
+    <strong className="text-[15px]">Términos y condiciones de compra</strong>
+    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[13px] text-gris-700">
+      <li>
+        <strong className="text-negro">Una vez confirmado, tu pedido no se puede cancelar.</strong> Revisa bien tus productos, la entrega y el
+        pago antes de confirmar.
+      </li>
+      <li>
+        Puedes pedir como máximo {MAXIMO_POR_PRODUCTO} unidades de un mismo producto y {MAXIMO_POR_PEDIDO} productos en total por pedido.
+      </li>
+      <li>La disponibilidad de los productos se verifica antes de confirmar tu pedido.</li>
+    </ul>
   </Tarjeta>
 )
 
@@ -103,7 +121,10 @@ export default function Confirmacion() {
             <Seccion titulo="Entrega" editar="/checkout/entrega">{textoEntrega}</Seccion>
             <Seccion titulo="Comprobante" editar="/checkout/comprobante">{textoComprobante}</Seccion>
             <Seccion titulo="Pago" editar="/checkout/pago">{textoPago}</Seccion>
-            <FilaCasilla marcada={acepta} onClick={() => setAcepta(!acepta)}>Acepto los términos y condiciones de compra</FilaCasilla>
+            <Terminos />
+            <FilaCasilla marcada={acepta} onClick={() => setAcepta(!acepta)}>
+              Acepto los términos y condiciones de compra (el pedido no se puede cancelar)
+            </FilaCasilla>
           </>
         )
       )}

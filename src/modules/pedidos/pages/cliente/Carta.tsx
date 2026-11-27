@@ -1,11 +1,12 @@
 // Pantalla 01 · Carta (catálogo)
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Categoria, Producto } from '../../../../shared/types'
 import { listarCategorias, listarProductos } from '../../../../shared/services/catalogoService'
 import { usePedido } from '../../../../shared/context/PedidoContext'
 import { Etiqueta, FotoProducto, claseBoton } from '../../../../shared/components/ui'
 import TarjetaProducto from '../../components/cliente/TarjetaProducto'
+import { limiteLinea } from '../../../../shared/utils/limites'
 
 type Orden = 'destacados' | 'menor' | 'mayor'
 
@@ -27,7 +28,7 @@ export default function Carta() {
   const [categoriaId, setCategoriaId] = useState<number>()
   const [orden, setOrden] = useState<Orden>('destacados')
   const [cargando, setCargando] = useState(true)
-  const [aviso, setAviso] = useState('')
+  const [aviso, setAviso] = useState<{ texto: string; tipo: 'ok' | 'error' }>()
 
   useEffect(() => {
     listarCategorias().then(setCategorias)
@@ -48,15 +49,28 @@ export default function Carta() {
       .filter((s) => s.productos.length > 0)
   }, [categorias, productos, categoriaId, orden])
 
+  // Mensaje flotante de abajo (se oculta solo)
+  const temporizador = useRef<number>(undefined)
+  const mostrarAviso = (texto: string, tipo: 'ok' | 'error') => {
+    setAviso({ texto, tipo })
+    window.clearTimeout(temporizador.current)
+    temporizador.current = window.setTimeout(() => setAviso(undefined), tipo === 'error' ? 4000 : 2500)
+  }
+
   const agregar = (p: Producto) => {
     // Si el producto tiene opciones (tamaño, extras...) se elige en el detalle
     if (p.tamanos.length || p.adicionales.length || p.ingredientesQuitables.length) return navigate(`/producto/${p.id}`)
     // si ya está en el carrito se suma la cantidad (así aplica la promo 2x1)
     const linea = items.find((i) => i.producto.id === p.id)
+    const { maximo, motivo } = limiteLinea(items, p.id, p.nombre, linea?.idLinea)
+    if ((linea?.cantidad ?? 0) >= maximo) {
+      // llegó a un tope: no se agrega y se avisa en el mensaje de abajo
+      mostrarAviso(motivo, 'error')
+      return
+    }
     if (linea) cambiarCantidad(linea.idLinea, linea.cantidad + 1)
     else agregarProducto(p)
-    setAviso(`${p.nombre} se agregó al carrito`)
-    setTimeout(() => setAviso(''), 2500)
+    mostrarAviso(`${p.nombre} se agregó al carrito`, 'ok')
   }
 
   return (
@@ -122,8 +136,13 @@ export default function Carta() {
       </div>
 
       {aviso && (
-        <div className="fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-[10px] bg-negro px-5 py-3 text-sm font-semibold text-blanco shadow-lg">
-          {aviso}
+        <div
+          role="status"
+          className={`fixed bottom-6 left-1/2 z-20 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-[10px] px-5 py-3 text-center text-sm font-semibold text-blanco shadow-lg ${
+            aviso.tipo === 'error' ? 'bg-error' : 'bg-negro'
+          }`}
+        >
+          {aviso.texto}
         </div>
       )}
     </>

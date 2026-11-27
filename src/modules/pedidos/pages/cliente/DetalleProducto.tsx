@@ -5,8 +5,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { Adicional, Categoria, OpcionTamano, Producto } from '../../../../shared/types'
 import { listarCategorias, obtenerProducto } from '../../../../shared/services/catalogoService'
 import { usePedido } from '../../../../shared/context/PedidoContext'
-import { Boton, Campo, Etiqueta, FotoProducto, Tarjeta } from '../../../../shared/components/ui'
+import { Alerta, Boton, Campo, Etiqueta, FotoProducto, Tarjeta } from '../../../../shared/components/ui'
 import { soles } from '../../../../shared/utils/calculos'
+import { limiteLinea } from '../../../../shared/utils/limites'
 import { Casilla, SelectorCantidad } from '../../components/comunes'
 
 const Grupo = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
@@ -29,7 +30,7 @@ const Opcion = ({ texto, precio, marcada, redonda, onClick }: { texto: string; p
 export default function DetalleProducto() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { agregarProducto } = usePedido()
+  const { items, agregarProducto } = usePedido()
 
   const [producto, setProducto] = useState<Producto | null>()
   const [categoria, setCategoria] = useState<Categoria>()
@@ -57,6 +58,11 @@ export default function DetalleProducto() {
     )
 
   const alternar = <T,>(lista: T[], valor: T) => (lista.includes(valor) ? lista.filter((x) => x !== valor) : [...lista, valor])
+  // Topes: lo que ya hay en el carrito cuenta (máx. 20 del mismo producto y 30 en total)
+  const { maximo, motivo } = limiteLinea(items, producto.id, producto.nombre)
+  const sinEspacio = maximo === 0
+  const enElMaximo = !sinEspacio && cantidad >= maximo
+
   const precioUnitario = producto.precio + (tamano?.precioExtra ?? 0) + extras.reduce((s, a) => s + a.precio, 0)
 
   const agregar = () => {
@@ -124,12 +130,24 @@ export default function DetalleProducto() {
             onChange={(e) => setIndicaciones(e.target.value)}
           />
 
+          {sinEspacio && producto.disponible && (
+            <Alerta tipo="info" titulo="Llegaste al máximo de tu pedido">
+              {motivo}. Si quieres cambiar cantidades, hazlo desde tu carrito.
+            </Alerta>
+          )}
+
           <div className="flex gap-4">
-            <SelectorCantidad cantidad={cantidad} onCambiar={(n) => setCantidad(Math.max(1, n))} conBorde />
-            <Boton className="flex-1" disabled={!producto.disponible} onClick={agregar}>
+            <SelectorCantidad
+              cantidad={cantidad}
+              maximo={maximo}
+              onCambiar={(n) => setCantidad(Math.min(Math.max(1, n), Math.max(1, maximo)))}
+              conBorde
+            />
+            <Boton className="flex-1" disabled={!producto.disponible || sinEspacio} onClick={agregar}>
               {producto.disponible ? `Agregar al carrito · ${soles(precioUnitario * cantidad)}` : 'Producto agotado'}
             </Boton>
           </div>
+          {enElMaximo && <p className="-mt-2 text-[13px] text-gris-500">{motivo}.</p>}
         </div>
       </div>
     </div>
