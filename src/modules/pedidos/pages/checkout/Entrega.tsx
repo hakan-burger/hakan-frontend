@@ -11,6 +11,7 @@ import { soles } from '../../../../shared/utils/calculos'
 import { OpcionTarjeta } from '../../components/comunes'
 import BotonesPaso from '../../components/checkout/BotonesPaso'
 import { celularValido, listarDirecciones, textoZona } from '../../services/direccionService'
+import { direccionLocal } from '../../../../shared/data/negocio'
 
 export default function Entrega() {
   const { items, entrega, setEntrega } = usePedido()
@@ -54,7 +55,7 @@ export default function Entrega() {
         <OpcionTarjeta
           icono={<Store size={24} />}
           titulo="Recojo en local"
-          descripcion="Av. Julio C. Tello 203, Santa Clara"
+          descripcion={direccionLocal}
           seleccionada={modalidad === 'RECOJO'}
           onClick={() => setModalidad('RECOJO')}
         />

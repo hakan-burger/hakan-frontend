@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Search, ShoppingCart, User } from 'lucide-react'
 import { usePedido } from '../context/PedidoContext'
 import logo from '../../assets/logo.jpeg'
+import { direccionLocal, negocio } from '../data/negocio'
 
 const claseNav = ({ isActive }: { isActive: boolean }) => (isActive ? 'text-rojo-hakan' : 'hover:text-rojo-hakan')
 
@@ -49,12 +50,13 @@ export default function ClienteLayout() {
         <div className="mx-auto flex max-w-[1200px] flex-wrap gap-8 px-4 py-8 text-[13px] md:gap-16 md:px-6">
           <div className="flex flex-col gap-2">
             <img src={logo} alt="Hakan Burger" className="h-11 w-fit invert mix-blend-screen" />
-            <span>Av. Julio C. Tello 203, Santa Clara, Ate</span>
+            <span>{direccionLocal}, {negocio.distrito}</span>
           </div>
           <div className="flex flex-col gap-1">
             <strong>Contacto</strong>
-            <span>WhatsApp: 987 654 321</span>
-            <span>Facebook · Instagram: @hakan_burger</span>
+            <span>WhatsApp: {negocio.whatsapp}</span>
+            <span>Instagram y TikTok: {negocio.instagram}</span>
+            <span>Facebook: {negocio.facebook}</span>
           </div>
         </div>
       </footer>

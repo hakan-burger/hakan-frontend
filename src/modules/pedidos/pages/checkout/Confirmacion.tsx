@@ -10,6 +10,7 @@ import { FilaCasilla } from '../../components/comunes'
 import BotonesPaso from '../../components/checkout/BotonesPaso'
 import VerificacionDisponibilidad from '../../components/checkout/VerificacionDisponibilidad'
 import { detalleItem, revisarCarrito, type ResultadoDisponibilidad } from '../../services/disponibilidadService'
+import { direccionLocal } from '../../../../shared/data/negocio'
 
 const Seccion = ({ titulo, editar, children }: { titulo: string; editar: string; children: ReactNode }) => (
   <Tarjeta className="flex flex-col gap-1.5 !p-5">
@@ -68,7 +69,7 @@ export default function Confirmacion() {
   const textoEntrega =
     entrega.modalidad === 'DELIVERY'
       ? `Delivery · ${entrega.direccion?.direccion}, ${entrega.direccion?.distrito} · ${entrega.direccion?.zona.tiempo}`
-      : 'Recojo en local · Av. Julio C. Tello 203, Santa Clara · 20 a 30 min'
+      : `Recojo en local · ${direccionLocal} · 20 a 30 min`
 
   const textoComprobante =
     comprobante.tipo === 'BOLETA'
