@@ -22,6 +22,8 @@ import BandejaPedidos from './modules/pedidos/pages/atencion/BandejaPedidos'
 import RevisarPedido from './modules/pedidos/pages/atencion/RevisarPedido'
 import Cocina from './modules/pedidos/pages/atencion/Cocina'
 import Disponibilidad from './modules/pedidos/pages/atencion/Disponibilidad'
+import PedidosListos from './modules/delivery/pages/PedidosListos'
+import PedidosEnCamino from './modules/delivery/pages/PedidosEnCamino'
 
 export default function App() {
   return (
@@ -45,6 +47,8 @@ export default function App() {
             <Route index element={<Navigate to="pedidos" replace />} />
             <Route path="pedidos" element={<BandejaPedidos />} /> {/* 24 */}
             <Route path="pedidos/:id" element={<RevisarPedido />} /> {/* 25 */}
+            <Route path="despacho" element={<PedidosListos />} /> {/* 26 */}
+            <Route path="despacho/en-camino" element={<PedidosEnCamino />} /> {/* 27 */}
             <Route path="cocina" element={<Cocina />} /> {/* 28 */}
             <Route path="disponibilidad" element={<Disponibilidad />} /> {/* 29 */}
           </Route>

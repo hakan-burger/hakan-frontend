@@ -117,6 +117,7 @@ export interface Pedido {
   pagoVerificado: boolean
   totales: Totales
   estado: EstadoPedido
+  fechaEstado?: string // ISO: cuándo pasó al estado actual (pantalla 27: hora de salida a reparto)
 }
 
 // Lo que el frontend envía al backend al confirmar (POST /api/pedidos)

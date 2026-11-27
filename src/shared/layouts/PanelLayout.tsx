@@ -7,7 +7,7 @@ import logo from '../../assets/logo.jpeg'
 
 const MENU = [
   { to: '/panel/pedidos', texto: 'Pedidos', icono: ClipboardList },
-  { to: '/panel/despacho', texto: 'Despacho', icono: Truck }, // módulo delivery (otro avance)
+  { to: '/panel/despacho', texto: 'Despacho', icono: Truck }, // pantallas 26 y 27 (módulo delivery)
   { to: '/panel/cocina', texto: 'Cocina', icono: ChefHat },
   { to: '/panel/disponibilidad', texto: 'Disponibilidad', icono: ListChecks },
 ]
